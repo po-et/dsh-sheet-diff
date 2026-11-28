@@ -17,7 +17,7 @@ const installation = resolve(installationArg);
 const tarball = resolve(tarballArg);
 const manifest = JSON.parse(await readFile(join(installation, 'package.json'), 'utf8'));
 assert.equal(manifest.name, '@deepseek-ai/dsh');
-assert.ok(['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-alpha.2'].includes(manifest.version), 'use a supported host version');
+assert.ok(['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-alpha.2', '0.2.2-rc.5'].includes(manifest.version), 'use a tested host version');
 const lab = await mkdtemp(join(tmpdir(), `sheetdiff-profile-${manifest.version}-`));
 const workspace = join(lab, 'workspace');
 await mkdir(workspace);
@@ -66,7 +66,7 @@ try {
   for (const name of toolNames) assert.ok(ctx.tools.get(name), `${name} registered after official profile boot`);
   const dispatch = async (callId, name, args) => {
     const signal = new AbortController().signal;
-    if (manifest.version === '0.2.2-alpha.2') {
+    if (['0.2.2-alpha.2', '0.2.2-rc.5'].includes(manifest.version)) {
       // 0.2.2 delegates raw call batches to the configured tool executor.
       const batch = await ctx.tools.execute({ calls: [{ id: callId, name, arguments: JSON.stringify(args) }], signal });
       assert.equal(batch.results.length, 1);

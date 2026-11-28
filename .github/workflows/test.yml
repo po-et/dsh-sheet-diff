@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        harness: ['0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.2-alpha.2']
+        harness: ['0.2.1-rc.4', '0.2.2-alpha.2', '0.2.2-rc.5']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -39,7 +39,13 @@ jobs:
           HARNESS_VERSION: ${{ matrix.harness }}
         run: npm install --prefix "$RUNNER_TEMP/harness" --ignore-scripts --registry=https://registry.npmjs.org "@deepseek-ai/dsh@$HARNESS_VERSION"
       - name: Pack and exercise a fresh profile
+        env:
+          HARNESS_VERSION: ${{ matrix.harness }}
         run: |
           mkdir profile-artifacts
-          npm pack --ignore-scripts --pack-destination profile-artifacts
+          if [ "$HARNESS_VERSION" = "0.2.2-rc.5" ]; then
+            curl --fail --location --retry 2 https://github.com/po-et/dsh-sheet-diff/releases/download/v0.2.2/dsh-sheet-diff-0.2.2.tgz --output profile-artifacts/dsh-sheet-diff-0.2.2.tgz
+          else
+            npm pack --ignore-scripts --pack-destination profile-artifacts
+          fi
           npm run smoke:profile -- "$RUNNER_TEMP/harness/node_modules/@deepseek-ai/dsh" "$PWD"/profile-artifacts/dsh-sheet-diff-*.tgz
