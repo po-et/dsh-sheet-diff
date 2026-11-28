@@ -1,31 +1,18 @@
-name: Test
+name: Verify public release
 on:
   push:
-  pull_request:
+    branches: ['verify/public-release-20261128']
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node: [24, 26]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm test
-      - run: npm run smoke:host
-      - run: npm pack --dry-run
   profile:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        harness: ['0.2.1-rc.4', '0.2.2-alpha.2', '0.2.2-rc.5']
+    timeout-minutes: 10
+    env:
+      HARNESS_VERSION: 0.2.2-rc.5
+      RELEASE_TAG: v0.2.3
+      RELEASE_ASSET: dsh-sheet-diff-0.2.3.tgz
+      EXPECTED_SHA256: 6010118971eb073d323a8130750f5d1a780ddf0590ef880688520fda0a35366b
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -35,11 +22,16 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm install --global pnpm@11.7.0 --ignore-scripts --registry=https://registry.npmjs.org
       - name: Install official Harness runtime
-        env:
-          HARNESS_VERSION: ${{ matrix.harness }}
         run: npm install --prefix "$RUNNER_TEMP/harness" --ignore-scripts --registry=https://registry.npmjs.org "@deepseek-ai/dsh@$HARNESS_VERSION"
-      - name: Pack and exercise a fresh profile
+      - name: Download public release and verify checksum
         run: |
-          mkdir profile-artifacts
-          npm pack --ignore-scripts --pack-destination profile-artifacts
-          npm run smoke:profile -- "$RUNNER_TEMP/harness/node_modules/@deepseek-ai/dsh" "$PWD"/profile-artifacts/dsh-sheet-diff-*.tgz
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          mkdir public-artifacts
+          cd public-artifacts
+          release_url="https://github.com/po-et/dsh-sheet-diff/releases/download/$RELEASE_TAG"
+          curl --fail --location --retry 2 "$release_url/$RELEASE_ASSET" --output "$RELEASE_ASSET"
+          curl --fail --location --retry 2 "$release_url/SHA256SUMS" --output SHA256SUMS
+          test "$(awk -v file="$RELEASE_ASSET" '$2 == file { print $1 }' SHA256SUMS)" = "$EXPECTED_SHA256"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$RELEASE_ASSET" | sha256sum --check --strict
+      - name: Install and exercise the downloaded public bundle
+        run: npm run smoke:profile -- "$RUNNER_TEMP/harness/node_modules/@deepseek-ai/dsh" "$PWD/public-artifacts/$RELEASE_ASSET"
