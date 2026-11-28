@@ -1,3 +1,8 @@
+# SheetDiff v0.2.3
+
+- Fix installation on Harness `0.2.2-rc.5`. Its plugin manager rejects the v0.2.2 bundle because the SDK peer ranges omit this host. Add the exact SDK version and its Cordis `4.1.x` dependency; retain previously accepted hosts.
+- Run packed-profile acceptance on `0.2.1-rc.4`, `0.2.2-alpha.2` and `0.2.2-rc.5`. The rc.5 check uses the host's batch tool-execution API and covers comparison, review, handoff, source preservation, refusal checks and tool disposal without a model call.
+
 # SheetDiff v0.2.2
 
 - Accept Harness `0.2.1-rc.4` and `0.2.2-alpha.2` explicitly, including the alpha host's Cordis `4.0.6-alpha.1`. Keep rc.2 and rc.3 support. The previous bundle was rejected by both new hosts during an actual `dsh plugin add`.

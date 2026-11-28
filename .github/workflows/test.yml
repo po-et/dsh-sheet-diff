@@ -39,13 +39,7 @@ jobs:
           HARNESS_VERSION: ${{ matrix.harness }}
         run: npm install --prefix "$RUNNER_TEMP/harness" --ignore-scripts --registry=https://registry.npmjs.org "@deepseek-ai/dsh@$HARNESS_VERSION"
       - name: Pack and exercise a fresh profile
-        env:
-          HARNESS_VERSION: ${{ matrix.harness }}
         run: |
           mkdir profile-artifacts
-          if [ "$HARNESS_VERSION" = "0.2.2-rc.5" ]; then
-            curl --fail --location --retry 2 https://github.com/po-et/dsh-sheet-diff/releases/download/v0.2.2/dsh-sheet-diff-0.2.2.tgz --output profile-artifacts/dsh-sheet-diff-0.2.2.tgz
-          else
-            npm pack --ignore-scripts --pack-destination profile-artifacts
-          fi
+          npm pack --ignore-scripts --pack-destination profile-artifacts
           npm run smoke:profile -- "$RUNNER_TEMP/harness/node_modules/@deepseek-ai/dsh" "$PWD"/profile-artifacts/dsh-sheet-diff-*.tgz
